@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Fortex Worker Feedback Analytics</title>
+<style>
+:root {
+  --bg: #07110f;
+  --panel: rgba(247, 244, 232, 0.08);
+  --line: rgba(247, 244, 232, 0.16);
+  --text: #f7f4e8;
+  --muted: rgba(247, 244, 232, 0.66);
+  --soft: rgba(247, 244, 232, 0.46);
+  --accent: #d9ff64;
+  --accent-2: #8fffd4;
+  --warn: #ffd166;
+  --shadow: 0 26px 90px rgba(0, 0, 0, 0.35);
+  --radius-xl: 34px;
+  --radius-lg: 24px;
+  --font: Inter, "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 10% 10%, rgba(217,255,100,.22), transparent 33%),
+    radial-gradient(circle at 85% 5%, rgba(143,255,212,.14), transparent 32%),
+    linear-gradient(145deg, #07110f 0%, #101917 46%, #060908 100%);
+  color: var(--text);
+  font-family: var(--font);
+  overflow-x: hidden;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: .16;
+  background-image:
+    linear-gradient(rgba(255,255,255,.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.08) 1px, transparent 1px);
+  background-size: 46px 46px;
+  mask-image: linear-gradient(to bottom, black, transparent 78%);
+}
+.shell {
+  width: min(1500px, calc(100vw - 44px));
+  margin: 0 auto;
+}
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  backdrop-filter: blur(18px);
+  background: rgba(7, 17, 15, .92);
+  border-bottom: 1px solid rgba(247, 244, 232, .12);
+  color: #f7f4e8;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, .28);
+}
+.topbar-inner {
+  height: 74px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+.brand small {
+  display: block;
+  color: rgba(247,244,232,.55);
+  font-weight: 520;
+  font-size: 12px;
+  margin-top: 2px;
+}
+.lang-switch {
+  border: 0;
+  background: var(--accent);
+  color: #15221d;
+  padding: 10px 18px;
+  border-radius: 999px;
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 13px;
+  transition: .25s ease;
+  min-width: 50px;
+  text-align: center;
+}
+.lang-switch:hover { transform: translateY(-2px); background: #e8ff8a; }
+.download-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.download-btn {
+  border: 1px solid rgba(247, 244, 232, .35);
+  background: transparent;
+  color: #f7f4e8;
+  padding: 9px 16px;
+  border-radius: 999px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 12px;
+  transition: .25s ease;
+  text-decoration: none;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.download-btn:hover {
+  background: rgba(247, 244, 232, .12);
+  border-color: rgba(247, 244, 232, .6);
+}
+.download-btn svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+.hero {
+  min-height: calc(65svh - 74px);
+  display: grid;
+  grid-template-columns: 1.05fr .95fr;
+  gap: 44px;
+  align-items: center;
+  padding: 64px 0 48px;
+}
+.eyebrow {
+  color: var(--accent-2);
+  text-transform: uppercase;
+  letter-spacing: .16em;
+  font-size: 12px;
+  font-weight: 720;
+}
+h1 {
+  margin: 18px 0 22px;
+  font-size: clamp(40px, 6vw, 96px);
+  line-height: .92;
+  letter-spacing: -.07em;
+}
+.hero-copy {
+  width: min(680px, 100%);
+  color: var(--muted);
+  font-size: clamp(16px, 1.4vw, 20px);
+  line-height: 1.55;
+}
+.scoreboard {
+  border: 1px solid rgba(217,255,100,.3);
+  border-radius: var(--radius-xl);
+  background:
+    linear-gradient(180deg, rgba(247,244,232,.13), rgba(247,244,232,.06)),
+    radial-gradient(circle at 20% 0%, rgba(217,255,100,.24), transparent 38%);
+  box-shadow: var(--shadow);
+  padding: 26px;
+  animation: floatIn .8s ease both;
+}
+@keyframes floatIn {
+  from { opacity: 0; transform: translateY(28px) scale(.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.score-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 18px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--line);
+}
+.score-head h2 {
+  margin: 0;
+  font-size: clamp(22px, 2.4vw, 38px);
+  letter-spacing: -.04em;
+}
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-top: 16px;
+}
+.metric {
+  background: rgba(3,7,6,.24);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 18px;
+  min-height: 100px;
+}
+.metric b {
+  display: block;
+  font-size: 28px;
+  letter-spacing: -.04em;
+  margin: 6px 0 4px;
+  color: var(--accent);
+}
+.metric span {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.section {
+  padding: 44px 0;
+}
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 22px;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+}
+.section h2 {
+  margin: 0;
+  font-size: clamp(26px, 3.8vw, 52px);
+  line-height: 1;
+  letter-spacing: -.06em;
+}
+.section p.lead {
+  margin: 10px 0 0;
+  width: min(560px, 100%);
+  color: var(--muted);
+  line-height: 1.55;
+  font-size: 15px;
+}
+.dashboard {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+@media (max-width: 900px) {
+  .dashboard { grid-template-columns: 1fr; }
+  .hero { grid-template-columns: 1fr; }
+}
+.panel {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: rgba(247,244,232,.07);
+  overflow: hidden;
+  box-shadow: 0 18px 60px rgba(0,0,0,.18);
+}
+.panel-pad { padding: 22px; }
+.panel-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.panel-title h3 {
+  margin: 0;
+  font-size: 17px;
+  letter-spacing: -.02em;
+}
+.tag {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 10px;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.chart {
+  height: 220px;
+  display: flex;
+  align-items: end;
+  gap: 14px;
+  padding-top: 12px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 16px;
+}
+.bar {
+  flex: 1;
+  min-width: 30px;
+  border-radius: 14px 14px 4px 4px;
+  background: linear-gradient(180deg, var(--accent), rgba(217,255,100,.18));
+  position: relative;
+  transform-origin: bottom;
+  animation: grow .9s ease both;
+}
+.bar::before {
+  content: attr(data-value);
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: -26px;
+  color: var(--text);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.bar::after {
+  content: attr(data-label);
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: -26px;
+  color: var(--soft);
+  font-size: 11px;
+  white-space: nowrap;
+}
+@keyframes grow {
+  from { transform: scaleY(.08); opacity: .3; }
+  to { transform: scaleY(1); opacity: 1; }
+}
+.bar-teal {
+  background: linear-gradient(180deg, var(--accent-2), rgba(143,255,212,.18));
+}
+.bar-warn {
+  background: linear-gradient(180deg, var(--warn), rgba(255,209,102,.18));
+}
+.formula {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+.formula div {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: rgba(3,7,6,.22);
+  min-height: 80px;
+}
+.formula small {
+  color: var(--muted);
+  display: block;
+  margin-bottom: 9px;
+  font-size: 12px;
+}
+.formula strong {
+  font-size: 22px;
+  letter-spacing: -.03em;
+  color: var(--accent);
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.table th,
+.table td {
+  text-align: left;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 14px;
+}
+.table th {
+  color: var(--soft);
+  font-weight: 560;
+  background: rgba(3,7,6,.18);
+}
+.table td:first-child,
+.table strong {
+  color: var(--text);
+}
+.pill-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.pill {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 8px 14px;
+  color: var(--muted);
+  font-size: 13px;
+  background: rgba(3,7,6,.22);
+}
+.pill strong {
+  color: var(--accent);
+  margin-right: 6px;
+}
+.footer {
+  text-align: center;
+  padding: 40px 0;
+  color: var(--soft);
+  font-size: 13px;
+  border-top: 1px solid var(--line);
+  margin-top: 40px;
+}
+.compare-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 14px;
+}
+.compare-item:last-child { border-bottom: none; }
+
+/* Fix for job chart overlapping labels */
+.job-chart .bar::after {
+  font-size: 9px;
+  transform: translateX(-50%) rotate(-30deg);
+  bottom: -36px;
+  transform-origin: left top;
+}
+.gif-img {
+  width: 100%;
+  height: 300px;
+  object-fit: cover;
+  border-radius: 16px;
+  display: block;
+}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="shell topbar-inner">
+    <div class="brand">
+      <div>
+        <img src="logo.png" alt="Fortex" style="height:34px;display:block;margin-bottom:4px;">
+        <small data-i18n="subtitle">Power at Work. · Industrial Exosuit</small>
+      </div>
+    </div>
+    <button class="lang-switch" id="langBtn" onclick="toggleLang()">中</button>
+  </div>
+</div>
+
+<div class="shell">
+  <section class="hero">
+    <div>
+      <div class="eyebrow" data-i18n="eyebrow">FIELD ANALYTICS 2026</div>
+      <h1 data-i18n="heroTitle">Fortex Field Data Report</h1>
+      <p class="hero-copy" data-i18n="heroDesc">Comprehensive analytics from 109 days of real-world worker feedback across 20 employees. Fortex, the <1.5kg passive soft exoskeleton, demonstrates measurable reduction in fatigue and back discomfort during material handling operations.</p>
+    </div>
+    <div class="scoreboard">
+      <div class="score-head">
+        <h2 data-i18n="scoreboardTitle">Satisfaction Scoreboard</h2>
+        <span class="tag">Mar 22 – Jul 8, 2026</span>
+      </div>
+      <div class="kpis">
+        <div class="metric"><span data-i18n="records">Total Records</span><b>109</b></div>
+        <div class="metric"><span data-i18n="employees">Employees</span><b>20</b></div>
+        <div class="metric"><span data-i18n="hours">Total Hours</span><b>463</b></div>
+        <div class="metric"><span data-i18n="satisfaction">Avg Satisfaction</span><b>4.2<span style="font-size:16px;color:var(--muted);">/5.0</span></b></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <h2 data-i18n="downloadTitle">Source Data</h2>
+        <p class="lead" data-i18n="downloadDesc">Download the original worker feedback datasets for further review and analysis.</p>
+      </div>
+      <div class="download-group">
+        <a href="Fortex_Feedback_Data_Summary.xlsx" download class="download-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span data-i18n="downloadEN">Download EN</span>
+        </a>
+        <a href="Fortex_工人使用反馈数据汇总.xlsx" download class="download-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span data-i18n="downloadZH">下载中文</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <h2 data-i18n="fieldTitle">Field Deployment</h2>
+        <p class="lead" data-i18n="fieldLead">Real workers wearing Fortex during daily material handling operations.</p>
+      </div>
+    </div>
+    <div class="dashboard">
+      <div class="panel">
+        <div class="panel-pad">
+          <img src="worker1.gif" alt="Worker lifting" class="gif-img">
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-pad">
+          <img src="worker2.gif" alt="Worker carrying" class="gif-img">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><h2 data-i18n="distribution">Score Distribution</h2></div>
+    <div class="panel"><div class="panel-pad"><div class="chart" id="satChart"></div></div></div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <h2 data-i18n="fatigueTitle">Fatigue & Back Discomfort</h2>
+        <p class="lead" data-i18n="fatigueLead">Before vs after work comparison across all 109 records.</p>
+      </div>
+    </div>
+    <div class="dashboard">
+      <div class="panel">
+        <div class="panel-pad">
+          <div class="panel-title"><h3 data-i18n="fatigueTitle">Fatigue & Back Discomfort</h3><span class="tag" data-i18n="scale1_10">1-10 Scale</span></div>
+          <div class="formula" id="fatiguePanel"></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-pad">
+          <div class="panel-title"><h3 data-i18n="recoveryTitle">Recovery & Willingness</h3></div>
+          <div id="recoveryPanel"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <h2 data-i18n="wearingTitle">Wearing Experience</h2>
+        <p class="lead" data-i18n="wearingLead">Comfort, weight perception, breathability, and friction analysis.</p>
+      </div>
+    </div>
+    <div class="dashboard">
+      <div class="panel">
+        <div class="panel-pad">
+          <div class="panel-title"><h3 data-i18n="wearingTitle">Wearing Experience</h3><span class="tag" data-i18n="numericScores">Numeric Scores (1-5)</span></div>
+          <div class="formula" id="wearingPanel"></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-pad">
+          <div class="panel-title"><h3 data-i18n="effectivenessTitle">Work Effectiveness</h3><span class="tag" data-i18n="numericScores">Numeric Scores (1-5)</span></div>
+          <div class="formula" id="effectivenessPanel"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <h2 data-i18n="safetyTitle">Safety & Operations</h2>
+        <p class="lead" data-i18n="safetyLead">Stability, hazards, emergency removal, speed changes.</p>
+      </div>
+    </div>
+    <div class="dashboard">
+      <div class="panel">
+        <div class="panel-pad">
+          <div class="panel-title"><h3 data-i18n="safetyTitle">Safety & Operations</h3></div>
+          <div id="safetyPanel"></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-pad">
+          <div class="panel-title"><h3 data-i18n="effectivenessTitle">Work Effectiveness</h3></div>
+          <div id="effectDetailPanel"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <h2 data-i18n="demographicsTitle">Workforce Demographics</h2>
+        <p class="lead" data-i18n="demoLead">Employee composition by gender, age, job, and best use scenarios.</p>
+      </div>
+    </div>
+    <div class="dashboard">
+      <div class="panel">
+        <div class="panel-pad">
+          <div class="panel-title"><h3 data-i18n="gender">Gender</h3></div>
+          <div class="chart" id="genderChart"></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-pad">
+          <div class="panel-title"><h3 data-i18n="age">Age Group</h3></div>
+          <div class="chart" id="ageChart"></div>
+        </div>
+      </div>
+    </div>
+    <div class="dashboard" style="margin-top:18px;">
+      <div class="panel">
+        <div class="panel-pad">
+          <div class="panel-title"><h3 data-i18n="job">Job Position</h3></div>
+          <div class="chart job-chart" id="jobChart"></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-pad">
+          <div class="panel-title"><h3 data-i18n="scenarioTitle">Best Use Scenarios</h3></div>
+          <div class="chart" id="scenarioChart"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <h2 data-i18n="empTitle">Employee Satisfaction Ranking</h2>
+        <p class="lead" data-i18n="empLead">Average satisfaction by employee (sorted highest to lowest).</p>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-pad">
+        <table class="table" id="empTable">
+          <thead><tr>
+            <th data-i18n="tableName">Name</th>
+            <th data-i18n="tableScore">Avg Score</th>
+            <th data-i18n="tableRecords">Records</th>
+          </tr></thead>
+          <tbody id="empTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <h2 data-i18n="improveTitle">Areas for Improvement</h2>
+        <p class="lead" data-i18n="improveLead">Most frequently mentioned improvement suggestions.</p>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-pad">
+        <div class="pill-list" id="improvePanel"></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="footer" data-i18n="footer">Fortex Analytics Dashboard — Generated from worker feedback data (Mar 22 – Jul 8, 2026)</div>
+</div>
+
+<script>
+const i18n = {"en": {"subtitle": "Power at Work. · Industrial Exosuit", "langBtn": "中", "eyebrow": "FIELD ANALYTICS 2026", "heroTitle": "Fortex Field Data Report", "heroDesc": "Comprehensive analytics from 109 days of real-world worker feedback across 20 employees. Fortex, the <1.5kg passive soft exoskeleton, demonstrates measurable reduction in fatigue and back discomfort during material handling operations.", "records": "Total Records", "employees": "Employees", "hours": "Total Hours", "satisfaction": "Avg Satisfaction", "scoreboardTitle": "Satisfaction Scoreboard", "distribution": "Score Distribution", "fatigueTitle": "Fatigue & Back Discomfort", "fatigueLead": "Before vs after work comparison across all 109 records.", "recoveryTitle": "Recovery & Willingness", "wearingTitle": "Wearing Experience", "effectivenessTitle": "Work Effectiveness", "safetyTitle": "Safety & Operations", "trendTitle": "Satisfaction Trend (Weekly)", "demographicsTitle": "Workforce Demographics", "empTitle": "Employee Satisfaction Ranking", "improveTitle": "Areas for Improvement", "gender": "Gender", "age": "Age Group", "job": "Job Position", "scenarioTitle": "Best Use Scenarios", "footer": "Fortex Analytics Dashboard — Generated from worker feedback data (Mar 22 – Jul 8, 2026)", "tableName": "Name", "tableScore": "Avg Score", "tableRecords": "Records", "baselineFatigue": "Baseline Fatigue", "endFatigue": "End Fatigue", "baselineBack": "Baseline Back", "endBack": "End Back", "reduction": "Reduction", "continueUse": "Continue Use Willingness (1-5)", "recommend": "Recommend Willingness (1-5)", "moreStable": "More Stable", "theSame": "The Same", "noHazard": "No Hazard", "quickRemove": "Quick Remove (<60s)", "fatigueMuchEasier": "Fatigue: Much Easier", "fatigueSomewhatEasier": "Fatigue: Somewhat Easier", "fatigueAboutSame": "Fatigue: About the Same", "speedFaster": "Speed: Slightly Faster", "speedNoChange": "Speed: No Change", "wearingLead": "Comfort, weight perception, breathability, and friction analysis.", "safetyLead": "Stability, hazards, emergency removal, speed changes.", "trendLead": "Weekly average satisfaction over the 109-day period.", "demoLead": "Employee composition by gender, age, job, and best use scenarios.", "empLead": "Average satisfaction by employee (sorted highest to lowest).", "improveLead": "Most frequently mentioned improvement suggestions.", "fieldTitle": "Field Deployment", "fieldLead": "Real workers wearing Fortex during daily material handling operations.", "downloadTitle": "Source Data", "downloadDesc": "Download the original worker feedback datasets for further review and analysis. All worker data has been authorized for public use by both the employer and the individual testers.", "downloadEN": "Download EN", "downloadZH": "Download ZH", "scale1_10": "1-10 Scale", "numericScores": "Numeric Scores (1-5)", "ptSuffix": "pt"}, "zh": {"subtitle": "Power at Work. · 工作外骨骼服", "langBtn": "EN", "eyebrow": "现场数据分析 2026", "heroTitle": "Fortex 现场数据报告", "heroDesc": "基于20名员工、109天真实工作反馈的综合分析。Fortex，重量不到1.5kg的无源软体外骨骼，在物料搬运作业中显著降低了疲劳感和腰背不适。", "records": "总记录数", "employees": "员工人数", "hours": "总工时", "satisfaction": "平均满意度", "scoreboardTitle": "满意度记分板", "distribution": "分数分布", "fatigueTitle": "疲劳度与腰背不适", "fatigueLead": "基于全部109条记录的工作前后对比。", "recoveryTitle": "恢复与意愿", "wearingTitle": "穿戴体验", "effectivenessTitle": "工作效果", "safetyTitle": "安全性与操作", "trendTitle": "满意度趋势（周均值）", "demographicsTitle": "人员构成", "empTitle": "员工满意度排名", "improveTitle": "需改进方面", "gender": "性别", "age": "年龄段", "job": "岗位", "scenarioTitle": "最适合使用场景", "footer": "Fortex 数据分析仪表盘 — 基于工人反馈数据生成（2026年3月22日 – 7月8日）", "tableName": "姓名", "tableScore": "平均分", "tableRecords": "记录数", "baselineFatigue": "工作前疲劳度", "endFatigue": "下班后疲劳度", "baselineBack": "工作前腰背", "endBack": "下班后腰背", "reduction": "降低幅度", "continueUse": "续用意愿 (1-5)", "recommend": "推荐意愿 (1-5)", "moreStable": "更稳定", "theSame": "一样", "noHazard": "无隐患", "quickRemove": "快速脱卸 (<60秒)", "fatigueMuchEasier": "疲劳: 明显轻松", "fatigueSomewhatEasier": "疲劳: 稍微轻松", "fatigueAboutSame": "疲劳: 差不多", "speedFaster": "速度: 略快", "speedNoChange": "速度: 无变化", "wearingLead": "舒适度、重量感知、透气性及摩擦感分析。", "safetyLead": "稳定性、安全隐患、紧急脱卸及速度变化。", "trendLead": "109天周期内的周平均满意度。", "demoLead": "按性别、年龄、岗位和最佳使用场景的人员构成。", "empLead": "按员工排序的平均满意度（从高到低）。", "improveLead": "最常被提及的改进建议。", "fieldTitle": "现场作业", "fieldLead": "真实工人在日常物料搬运作业中穿戴 Fortex 的场景。", "downloadTitle": "原始数据", "downloadDesc": "下载原始工人反馈数据汇总表，以便进一步查阅和分析。所有工人数据均已获得企业及测试者本人授权，允许公开使用。", "downloadEN": "下载英文", "downloadZH": "下载中文", "scale1_10": "1-10 量表", "numericScores": "数值评分 (1-5)", "ptSuffix": "分"}};
+const stats = {"totalRecords": 109, "totalHours": 463.0, "uniqueEmployees": 20, "meanSatisfaction": 4.2, "satLabels": ["2", "3", "4", "5"], "satValues": [4, 17, 41, 47], "baselineFatigue": 2.61, "endFatigue": 4.24, "fatigueReduction": -1.62, "baselineBack": 1.96, "endBack": 3.35, "backReduction": -1.39, "wearing": {"Ease of Wearing": 4.24, "Initial Comfort": 4.26, "Breathability": 4.16}, "effectiveness": {"Lifting Load Reduction": 3.94, "Movement Flexibility": 4.1}, "continueWill": 4.37, "recommendWill": 4.24, "gender": {"labels": ["Male", "Female"], "values": [93, 16]}, "age": {"labels": ["20-25", "26-35", "36-45", "46-49"], "values": [35, 46, 24, 4]}, "job": {"labels": ["Material Handler", "Loading/Unloading Worker", "Warehouse Porter", "Logistics Courier", "Packer", "Warehouse Keeper", "Sorter", "Warehouse Worker"], "values": [38, 24, 16, 11, 6, 5, 5, 4]}, "scenario": {"labels": ["Long Standing", "Warehousing/Logistics", "Heavy Lifting", "Frequent Bending", "Loading/Unloading"], "values": [25, 25, 20, 20, 19]}, "improve": {"labels": ["More size options would be helpful", "Putting on/off could be faster", "Shoulder strap width should be adjustable", "Fabric could be softer", "Tightness adjustability is desired", "Weight could be slightly lighter"], "values": [21, 16, 12, 12, 11, 11]}, "empRanking": {"names": ["Tian Bo", "Zeng Fanbo", "Lu Xiufen", "Liang Cheng", "Wei Tieshan", "Xu Bing", "Hu Yong", "Cui Peng", "Jiang Hongbo", "Fan Shuigen", "Luo Bin", "Dong Weimin", "He Changshun", "Feng Xiaojun", "Du Jinzhu", "Shi Chunlai", "Zou Gang", "Pan Lan", "Fang Meiling", "Wang Degui"], "scores": [5.0, 5.0, 5.0, 4.83, 4.83, 4.5, 4.5, 4.5, 4.5, 4.33, 4.17, 4.17, 4.17, 3.83, 3.75, 3.5, 3.4, 3.4, 3.0, 2.25], "counts": [6, 6, 6, 6, 6, 6, 6, 6, 4, 6, 6, 6, 6, 6, 4, 4, 5, 5, 5, 4]}, "fatigueCompare": {"labels": ["Somewhat Easier", "About the Same", "Much Easier", "Somewhat More Tired"], "values": [55, 31, 19, 4]}, "speedChange": {"labels": ["No Change", "Slightly Faster", "Slightly Slower", "Significantly Slower"], "values": [79, 22, 5, 3]}, "stability": {"labels": ["More Stable", "The Same", "Unstable"], "values": [69, 37, 3]}, "hazard": {"labels": ["Snagging Risk"], "values": [1]}, "quickRemove": {"labels": ["Yes (<60s)", "Basically Yes (30-60s)", "Difficult (>60s)"], "values": [69, 37, 3]}};
+let currentLang = 'en';
+
+const labelMap = {
+  "Ease of Wearing": "穿戴方便性",
+  "Initial Comfort": "初始舒适度",
+  "Breathability": "透气性",
+  "Lifting Load Reduction": "抬举减负感受",
+  "Movement Flexibility": "动作灵活性",
+  "Male": "男",
+  "Female": "女",
+  "Material Handler": "搬运工",
+  "Loading/Unloading Worker": "装卸工",
+  "Warehouse Porter": "仓储搬运工",
+  "Logistics Courier": "物流配送",
+  "Packer": "包装工",
+  "Warehouse Keeper": "仓库管理员",
+  "Sorter": "分拣员",
+  "Warehouse Worker": "仓储工",
+  "Long Standing": "长时间站立",
+  "Warehousing/Logistics": "仓储物流",
+  "Heavy Lifting": "搬运重物",
+  "Frequent Bending": "频繁弯腰",
+  "Loading/Unloading": "装卸作业",
+  "More size options would be helpful": "希望能有更多尺码选择",
+  "Putting on/off could be faster": "穿脱可以更快一些",
+  "Shoulder strap width should be adjustable": "肩带宽度可以调整",
+  "Fabric could be softer": "面料可以更柔软一些",
+  "Tightness adjustability is desired": "希望可以调节松紧度",
+  "Weight could be slightly lighter": "重量还可以再轻一点",
+  "Tian Bo": "田波",
+  "Zeng Fanbo": "曾凡波",
+  "Lu Xiufen": "陆秀芬",
+  "Liang Cheng": "梁成",
+  "Wei Tieshan": "魏铁山",
+  "Xu Bing": "许兵",
+  "Hu Yong": "胡勇",
+  "Cui Peng": "崔鹏",
+  "Jiang Hongbo": "姜洪波",
+  "Fan Shuigen": "范水根",
+  "Luo Bin": "罗斌",
+  "Dong Weimin": "董卫民",
+  "He Changshun": "何长顺",
+  "Feng Xiaojun": "冯小军",
+  "Du Jinzhu": "杜金柱",
+  "Shi Chunlai": "石春来",
+  "Zou Gang": "邹刚",
+  "Pan Lan": "潘兰",
+  "Fang Meiling": "方美玲",
+  "Wang Degui": "汪德贵",
+  "Yes (<60s)": "能（<60秒）",
+  "Basically Yes (30-60s)": "基本能（30-60秒）",
+  "Difficult (>60s)": "有困难（>60秒）",
+  "Snagging Risk": "勾挂风险",
+  "More Stable": "更稳定",
+  "The Same": "一样",
+  "Unstable": "不稳定",
+  "No Change": "无变化",
+  "Slightly Faster": "稍加快",
+  "Slightly Slower": "稍减慢",
+  "Significantly Slower": "明显减慢",
+  "Somewhat Easier": "轻松一些",
+  "About the Same": "差不多",
+  "Much Easier": "轻松很多",
+  "Somewhat More Tired": "更累一些",
+  "1-10 Scale": "1-10 量表",
+  "Numeric Scores (1-5)": "数值评分 (1-5)"
+};
+
+function t(label) {
+  if (currentLang === 'en') return label;
+  return labelMap[label] || label;
+}
+
+function applyLang(lang) {
+  currentLang = lang;
+  document.getElementById('langBtn').textContent = i18n[currentLang].langBtn;
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    if (i18n[currentLang][key]) el.textContent = i18n[currentLang][key];
+  });
+  renderAll();
+}
+function toggleLang() {
+  applyLang(currentLang === 'en' ? 'zh' : 'en');
+}
+
+function renderBarChart(containerId, labels, values, cssClass='bar') {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  container.innerHTML = '';
+  const maxV = Math.max(...values, 1);
+  labels.forEach((label, i) => {
+    const bar = document.createElement('div');
+    bar.className = cssClass;
+    const h = (values[i] / maxV * 85) + 5;
+    bar.style.height = Math.max(h, 4) + '%';
+    bar.setAttribute('data-value', values[i]);
+    bar.setAttribute('data-label', label);
+    container.appendChild(bar);
+  });
+}
+
+function renderPills(containerId, labels, values) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  container.innerHTML = '';
+  labels.forEach((label, i) => {
+    const pill = document.createElement('div');
+    pill.className = 'pill';
+    pill.innerHTML = '<strong>' + values[i] + '</strong>' + label;
+    container.appendChild(pill);
+  });
+}
+
+function renderFormula(containerId, items) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  container.innerHTML = '';
+  items.forEach(item => {
+    const div = document.createElement('div');
+    div.innerHTML = '<small>' + item.label + '</small><strong>' + item.value + '</strong>';
+    container.appendChild(div);
+  });
+}
+
+function renderList(containerId, items) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  container.innerHTML = '';
+  items.forEach(item => {
+    const div = document.createElement('div');
+    div.className = 'compare-item';
+    div.innerHTML = '<span>' + item.label + '</span><strong>' + item.value + '</strong>';
+    container.appendChild(div);
+  });
+}
+
+function renderTable() {
+  const tbody = document.getElementById('empTableBody');
+  if (!tbody) return;
+  tbody.innerHTML = '';
+  stats.empRanking.names.forEach((name, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = '<td><strong>' + t(name) + '</strong></td><td>' + stats.empRanking.scores[i] + '</td><td>' + stats.empRanking.counts[i] + '</td>';
+    tbody.appendChild(tr);
+  });
+}
+
+function getSatLabels() {
+  const suffix = i18n[currentLang].ptSuffix;
+  return stats.satLabels.map(l => l + suffix);
+}
+
+function getFatigueItems() {
+  return [
+    {label: i18n[currentLang].baselineFatigue, value: stats.baselineFatigue},
+    {label: i18n[currentLang].endFatigue, value: stats.endFatigue},
+    {label: i18n[currentLang].reduction, value: stats.fatigueReduction},
+    {label: i18n[currentLang].baselineBack, value: stats.baselineBack},
+    {label: i18n[currentLang].endBack, value: stats.endBack},
+    {label: i18n[currentLang].reduction, value: stats.backReduction},
+  ];
+}
+
+function getRecoveryItems() {
+  return [
+    {label: i18n[currentLang].continueUse, value: stats.continueWill},
+    {label: i18n[currentLang].recommend, value: stats.recommendWill},
+  ];
+}
+
+function getSafetyItems() {
+  const hazardIdx = stats.hazard.labels.indexOf('Snagging Risk');
+  const hazardCount = hazardIdx >= 0 ? stats.hazard.values[hazardIdx] : 0;
+  const noHazardCount = stats.totalRecords - hazardCount;
+  return [
+    {label: i18n[currentLang].moreStable, value: (stats.stability.values[stats.stability.labels.indexOf('More Stable')] || 0) + ' / ' + stats.totalRecords},
+    {label: i18n[currentLang].theSame, value: (stats.stability.values[stats.stability.labels.indexOf('The Same')] || 0) + ' / ' + stats.totalRecords},
+    {label: i18n[currentLang].noHazard, value: noHazardCount + ' / ' + stats.totalRecords},
+    {label: i18n[currentLang].quickRemove, value: (stats.quickRemove.values[stats.quickRemove.labels.indexOf('Yes (<60s)')] || 0) + ' / ' + stats.totalRecords},
+  ];
+}
+
+function getEffectItems() {
+  return [
+    {label: i18n[currentLang].fatigueMuchEasier, value: stats.fatigueCompare.values[stats.fatigueCompare.labels.indexOf('Much Easier')] || 0},
+    {label: i18n[currentLang].fatigueSomewhatEasier, value: stats.fatigueCompare.values[stats.fatigueCompare.labels.indexOf('Somewhat Easier')] || 0},
+    {label: i18n[currentLang].fatigueAboutSame, value: stats.fatigueCompare.values[stats.fatigueCompare.labels.indexOf('About the Same')] || 0},
+    {label: i18n[currentLang].speedFaster, value: stats.speedChange.values[stats.speedChange.labels.indexOf('Slightly Faster')] || 0},
+    {label: i18n[currentLang].speedNoChange, value: stats.speedChange.values[stats.speedChange.labels.indexOf('No Change')] || 0},
+  ];
+}
+
+function renderAll() {
+  renderBarChart('satChart', getSatLabels(), stats.satValues, 'bar');
+  renderFormula('fatiguePanel', getFatigueItems());
+  renderFormula('wearingPanel', Object.entries(stats.wearing).map(([k,v]) => ({label:t(k), value:v})));
+  renderFormula('effectivenessPanel', Object.entries(stats.effectiveness).map(([k,v]) => ({label:t(k), value:v})));
+  renderList('recoveryPanel', getRecoveryItems());
+  renderList('safetyPanel', getSafetyItems());
+  renderList('effectDetailPanel', getEffectItems());
+  renderBarChart('genderChart', stats.gender.labels.map(t), stats.gender.values, 'bar bar-teal');
+  renderBarChart('ageChart', stats.age.labels.map(t), stats.age.values, 'bar bar-teal');
+  renderBarChart('jobChart', stats.job.labels.map(t), stats.job.values, 'bar bar-warn');
+  renderBarChart('scenarioChart', stats.scenario.labels.map(t), stats.scenario.values, 'bar bar-warn');
+  renderTable();
+  renderPills('improvePanel', stats.improve.labels.map(t), stats.improve.values);
+}
+
+applyLang('en');
+</script>
+</body>
+</html>
